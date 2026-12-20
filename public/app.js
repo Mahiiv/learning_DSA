@@ -224,6 +224,12 @@ function play() {
   );
   draw();
 }
+function messageForFrame() {
+  const msg = frame()[3];
+  return lang === "Python"
+    ? msg.replace(/\b(true|false)\b/g, (x) => x[0].toUpperCase() + x.slice(1))
+    : msg;
+}
 function draw() {
   $("#picture").innerHTML = diagram();
   $(".message").innerHTML = isAI()
@@ -231,7 +237,7 @@ function draw() {
     : esc(
         topic.kind === "growth" && !pos
           ? `Compare the work for ${current().input} items. Press play to count each pair.`
-          : frame()[3],
+          : messageForFrame(),
       );
   $("#position").textContent = pos + 1 + "/" + total();
   $("#scrub").max = total() - 1;
@@ -323,10 +329,10 @@ function guide() {
     : `<div class="hint">Input · ${esc(current().input)}</div>`;
   const body = [
     `<p>${esc(t.how)}</p><h3>Where you’ll use it</h3><p>${esc(t.use)}</p>`,
-    `${other}<h3>Frame ${pos + 1} of ${total()}</h3><p>${esc(isAI() ? t.steps[pos][1] : frame()[3])}</p><div class="between"><button data-move="-1" ${!pos ? "disabled" : ""}>← Back</button><button data-move="1" ${pos === total() - 1 ? "disabled" : ""}>Step →</button></div>`,
+    `${other}<h3>Frame ${pos + 1} of ${total()}</h3><p>${esc(isAI() ? t.steps[pos][1] : messageForFrame())}</p><div class="between"><button data-move="-1" ${!pos ? "disabled" : ""}>← Back</button><button data-move="1" ${pos === total() - 1 ? "disabled" : ""}>Step →</button></div>`,
     `<p>${esc(t.proof)}</p>${t.cost ? `<h3>Time & memory</h3><p>${esc(t.cost)}</p>` : ""}<a class="ref" href="${refs[isAI() ? (index === 25 ? 10 : index === 24 ? 7 : index === 32 ? 11 : t.src) : 2]}" target="_blank" rel="noopener">Further reading ↗</a>`,
     `<p>${esc(t.trap)}</p><h3>Try it yourself</h3><p>${esc(t.task)}</p>`,
-    `<p><b>${esc(t.q)}</b></p>${(index % 3 === 1 ? [1, 0] : [0, 1]).map((k) => `<button class="answer" data-ok="${1 - k}">${esc(k ? t.wrong : t.answer)}</button>`).join("")}<div id="feedback" role="status"></div><button id="speak">Practise explaining aloud ↗</button>`,
+    `<p><b>${esc(t.q)}</b></p>${(index % 3 === 1 ? [1, 0] : [0, 1]).map((k) => `<button class="answer" data-ok="${1 - k}">${esc(k ? t.wrong : t.answer)}</button>`).join("")}<div id="feedback" role="status"></div><button class="answer" id="drill">${isAI() ? "Rebuild the example" : "Predict the output"} ↗</button><button id="speak">Practise explaining aloud ↗</button>`,
   ];
   $("#guide").innerHTML =
     `<div class="between"><small>SECTION ${page + 1} / 5</small><span class="tag">${["Learn", "Trace", "Understand", "Apply", "Review"][page]}</span></div><h2>${parts[page]}</h2>${body[page]}<div class="nav"><button id="backpage" ${page === 0 ? "disabled" : ""}>${icon("left")}Back</button><button id="forward">${page < 4 ? parts[page + 1] : last ? "Review course" : "Next lesson"} ${icon("right")}</button></div>`;
@@ -350,7 +356,10 @@ function guide() {
       $(".board").scrollIntoView({ block: "nearest" });
     } else focusGuide();
   };
-  if ($("#speak")) $("#speak").onclick = speak;
+  if ($("#speak")) {
+    $("#speak").onclick = speak;
+    $("#drill").onclick = drill;
+  }
 }
 function speak() {
   show(
@@ -367,14 +376,17 @@ function show(html) {
   dialog.scrollTop = 0;
 }
 $(".x").onclick = () => dialog.close();
-dialog.onclose = () => $("#modal").replaceChildren();
+dialog.onclose = () => {
+  if (!dialog.open) $("#modal").replaceChildren();
+};
 function practice() {
   const pending = all()
     .map((t, i) => i)
     .filter((i) => !done[url(track, i)]);
   show(
-    `<h2>${track.toUpperCase()} practice</h2><p>${count(track)} of ${all().length} quick checks passed. Saved on this device.</p><button id="random">Random recall ↗</button><h3>Up next</h3>${pending.map((i) => `<a href="${url(track, i)}">${pad(i + 1)} · ${esc(all()[i].title)}</a>`).join("") || "<p>All checks passed. Try speaking through a random topic.</p>"}`,
+    `<h2>${track.toUpperCase()} practice</h2><p>${count(track)} of ${all().length} quick checks passed. Saved on this device.</p><button id="random">Random recall ↗</button><button class="answer" id="currentDrill">${isAI() ? "Rebuild" : "Predict"} · ${esc(topic.title)}</button><h3>Up next</h3>${pending.map((i) => `<a href="${url(track, i)}">${pad(i + 1)} · ${esc(all()[i].title)}</a>`).join("") || "<p>All checks passed. Try speaking through a random topic.</p>"}`,
   );
+  $("#currentDrill").onclick = drill;
   $("#random").onclick = () => {
     dialog.close();
     history.replaceState(
@@ -434,7 +446,7 @@ document.addEventListener("click", (e) => {
     stop();
     lang = d.lang;
     save("lang", lang);
-    renderCode();
+    draw();
     runner();
   }
   if (d.move) move(+d.move);
@@ -499,4 +511,69 @@ function explainProgram() {
         $(".board").scrollIntoView({ block: "center" });
       }),
   );
+}
+
+function drill() {
+  const aiMode = isAI();
+  const t = topic;
+  const expected = aiMode ? "" : current().frames.at(-1)[3].slice(9);
+  const question = aiMode
+    ? "Put the four stages in order. Tap each stage as you would explain it."
+    : "Read this program without running it. Predict exactly what it prints. Spaces and capitalization are ignored.";
+  show(
+    `<h2>${aiMode ? "Rebuild the example" : "Predict the output"}</h2><h3>${esc(t.title)}</h3><p>${question}</p>${aiMode ? '<div id="sorter"></div><ol id="order"></ol><button id="clear">Try again</button>' : `<div class="source">${markup().replaceAll("line lit", "line")}</div><textarea id="guess" aria-label="Your prediction" placeholder="Enter your prediction"></textarea><div class="between"><button id="check">Check answer</button><button id="reveal">Show answer</button></div>`}<p id="result" role="status"></p><button id="goTrace">Walk through the answer ↗</button>`,
+  );
+  const result = $("#result");
+  if (aiMode) {
+    const selected = [];
+    const order = [2, 0, 3, 1].map((i) => (i + index) % 4);
+    function reset() {
+      selected.length = 0;
+      result.textContent = "";
+      $("#order").innerHTML = "";
+      $("#sorter").innerHTML = order
+        .map(
+          (j) =>
+            `<button class="answer" data-index="${j}">${esc(t.steps[j][0])}</button>`,
+        )
+        .join("");
+      $$("#sorter button").forEach(
+        (b) =>
+          (b.onclick = () => {
+            let k = +b.dataset.index;
+            selected.push(k);
+            b.disabled = true;
+            $("#order").insertAdjacentHTML(
+              "beforeend",
+              `<li>${esc(t.steps[k][0])}</li>`,
+            );
+            if (selected.length === 4) {
+              const first = selected.findIndex((x, j) => x !== j);
+              result.textContent =
+                first < 0
+                  ? "Correct. Now explain each stage without looking."
+                  : `Check step ${first + 1}. Hint → ${t.steps[first][1]}`;
+            }
+          }),
+      );
+    }
+    reset();
+    $("#clear").onclick = reset;
+  } else {
+    const norm = (x) => x.toLowerCase().replace(/\s+/g, "");
+    $("#check").onclick = () => {
+      result.textContent =
+        norm($("#guess").value) === norm(expected)
+          ? "Correct. Explain which line decides the result."
+          : "Try again. Track the changing variables and check the print statements.";
+    };
+    $("#reveal").onclick = () => (result.textContent = "Output → " + expected);
+  }
+  $("#goTrace").onclick = () => {
+    dialog.close();
+    pos = 0;
+    page = 1;
+    draw();
+    $(".board").scrollIntoView({ block: "center" });
+  };
 }
