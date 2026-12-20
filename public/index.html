@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tracebook · DSA & AI</title>
+    <meta
+      name="description"
+      content="Visual DSA in Java and Python, plus a step-by-step guide to AI. Trace real examples and practise explaining each concept."
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <button id="menu" aria-label="Course menu">☰</button>
+      <a href="#/dsa/1" class="logo"
+        ><svg
+          viewBox="0 0 40 40"
+          width="38"
+          height="38"
+          fill="#43c7a2"
+          stroke="#192e29"
+          stroke-linejoin="round"
+          stroke-width="2"
+        >
+          <path d="M3 26l17-9 17 9-17 10Z" />
+          <path fill="#fffaf0" d="M3 19l17-9 17 9-17 10Z" />
+          <path d="M3 12l17-9 17 9-17 10Z" />
+          <path d="M13 12l5 3 9-5" fill="none" /></svg
+        >Tracebook</a
+      >
+      <nav>
+        <a id="dsa">DSA</a><a id="ai">AI</a
+        ><button id="practice">Practice</button
+        ><button id="dictionary">Glossary</button>
+      </nav>
+      <button id="search" aria-label="Search all lessons">
+        <span>Search topics</span><kbd>Ctrl K</kbd></button
+      ><button id="theme" aria-label="Switch theme"></button>
+    </header>
+    <div class="page">
+      <aside></aside>
+      <main></main>
+    </div>
+    <dialog>
+      <button class="x" aria-label="Close">×</button>
+      <div id="modal"></div>
+    </dialog>
+    <noscript>Enable JavaScript to explore Tracebook.</noscript>
+    <script src="dsa.js"></script>
+    <script src="ai.js"></script>
+    <script src="visual.js"></script>
+    <script src="words.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
